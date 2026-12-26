@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.net.URI;
 
 @RestController
-@ConditionalOnBean(PaymentService.class)
+@org.springframework.boot.autoconfigure.condition.ConditionalOnExpression("!'${flour.pay.mock.secret:}'.isBlank()")
 public class PaymentController {
     private final PaymentService payments;
 

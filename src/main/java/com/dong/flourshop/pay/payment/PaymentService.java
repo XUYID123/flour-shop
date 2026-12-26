@@ -46,7 +46,7 @@ import java.util.function.Supplier;
  * - 修复原 P1（markCloseRequested 仅首次在 state='OPEN' 时登记时间戳，不覆盖不污染 PAID）。
  */
 @Service
-@ConditionalOnBean({MockCallbackCodec.class, PaymentContextProvider.class})
+@org.springframework.boot.autoconfigure.condition.ConditionalOnExpression("!'${flour.pay.mock.secret:}'.isBlank()")
 public class PaymentService implements PaymentClosePort {
     private static final ZoneId ZONE = ZoneId.of("Asia/Shanghai");
     private static final Logger log = LoggerFactory.getLogger(PaymentService.class);

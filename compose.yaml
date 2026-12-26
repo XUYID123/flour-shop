@@ -25,6 +25,8 @@ services:
     restart: unless-stopped
     ports:
       - "127.0.0.1:${FLOUR_REDIS_PORT:-16379}:6379"
+    environment:
+      REDISCLI_AUTH: ${FLOUR_REDIS_PASSWORD:?FLOUR_REDIS_PASSWORD is required}
     command:
       - redis-server
       - --appendonly
@@ -32,7 +34,7 @@ services:
       - --requirepass
       - ${FLOUR_REDIS_PASSWORD:?FLOUR_REDIS_PASSWORD is required}
     healthcheck:
-      test: ["CMD-SHELL", "redis-cli -a $$FLOUR_REDIS_PASSWORD ping | grep -q PONG"]
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
       interval: 5s
       timeout: 3s
       retries: 10

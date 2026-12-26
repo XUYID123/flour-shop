@@ -26,14 +26,12 @@ public class MessagingConfiguration {
     }
 
     @Bean
-    @ConditionalOnBean({DataSource.class, PlatformTransactionManager.class})
     @ConditionalOnMissingBean
     JdbcMessageOutbox jdbcMessageOutbox(DataSource dataSource, PlatformTransactionManager transactionManager) {
         return new JdbcMessageOutbox(dataSource, transactionManager);
     }
 
     @Bean
-    @ConditionalOnBean({DataSource.class, PlatformTransactionManager.class})
     @ConditionalOnMissingBean
     JdbcMessageInbox jdbcMessageInbox(DataSource dataSource, PlatformTransactionManager transactionManager) {
         return new JdbcMessageInbox(dataSource, transactionManager);

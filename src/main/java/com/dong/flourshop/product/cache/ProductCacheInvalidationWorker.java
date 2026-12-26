@@ -21,6 +21,7 @@ public class ProductCacheInvalidationWorker {
     private final JdbcTemplate jdbc;
     private final StringRedisTemplate redis;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public ProductCacheInvalidationWorker(JdbcTemplate jdbc, ObjectProvider<StringRedisTemplate> redisProvider) {
         this(jdbc, redisProvider.getIfAvailable());
     }

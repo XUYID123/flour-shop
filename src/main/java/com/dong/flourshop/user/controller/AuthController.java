@@ -21,7 +21,6 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/auth")
 @ConditionalOnProperty(prefix = "flour.security", name = "enabled", havingValue = "true")
-@ConditionalOnBean(AuthService.class)
 public class AuthController {
     private final AuthService auth;
 

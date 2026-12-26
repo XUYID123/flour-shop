@@ -27,7 +27,6 @@ import java.util.function.Supplier;
  */
 @Component
 @ConditionalOnProperty(prefix = "flour.security", name = "enabled", havingValue = "true")
-@ConditionalOnBean(StringRedisTemplate.class)
 public class RefreshTokenStore {
     private static final Logger log = LoggerFactory.getLogger(RefreshTokenStore.class);
 

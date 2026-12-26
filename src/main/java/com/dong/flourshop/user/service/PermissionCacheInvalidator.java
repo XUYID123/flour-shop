@@ -35,6 +35,7 @@ public class PermissionCacheInvalidator {
     private final StringRedisTemplate redis;
     private final String keyPrefix;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public PermissionCacheInvalidator(JdbcTemplate jdbc, ObjectProvider<StringRedisTemplate> redisProvider,
                                       SecurityProperties securityProperties) {
         this(jdbc, redisProvider.getIfAvailable(), securityProperties.rbac().keyPrefix());

@@ -28,6 +28,7 @@ public class SeckillRedisStock {
     private final DefaultRedisScript<Long> deductScript;
     private final DefaultRedisScript<Long> releaseScript;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public SeckillRedisStock(ObjectProvider<StringRedisTemplate> redisProvider) {
         this(redisProvider.getIfAvailable());
     }

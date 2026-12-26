@@ -1,6 +1,6 @@
 # 项目状态（PROJECT_STATUS）
 
-- **当前阶段**：Roadmap 全部阶段（Stage 1、2、3.1、3.2、4.1、4.2、4.3）已全部落地并通过离线构建与单元测试（后端 `74/74 PASS`，小程序 `type-check` 与 `build:mp-weixin` 退出码 `0`）
+- **当前阶段**：Roadmap 全部阶段（Stage 1–4.3）完成并推送 GitHub，**已完成真实 MySQL 8.4 + Redis 8.2 容器集成验证**（Flyway `V1`–`V9` 空库迁移、Spring Boot 完整启动、端到端 HTTP 闭环验证及 7 处真实装配/配置缺陷修复）
 - **最后更新**：2026-12-27
 - **证据来源**：`pom.xml`、`application.yml`、`V1`–`V9` 迁移、`src/main/java/com/dong/flourshop/` 全部 8 个领域包（192 个主源码文件、21 个测试文件）、`miniapp/`（8 个业务页面 + API 层 + Pinia Store）及真实 Maven / npm 构建测试输出
 
@@ -36,23 +36,39 @@
   3. `PaymentService.create` 中 `WECHAT_JSAPI` 分支已完成本地会话与 `paySign` 签名器，真实微信下单仍需接入事务外远程 `POST /v3/pay/transactions/jsapi` 获取 `prepay_id`。
 - **P3（既有非致命警告）**：`CartCache.java:180` varargs 警告与 `SafeCacheTemplateTests.java` unchecked 提示。
 
+## 真实 MySQL 8.4 + Redis 8.2 集成验证（已完成并修复 7 处真实缺陷）
+
+### 修复的真实缺陷
+1. `compose.yaml`：Redis 健康检查 `$$FLOUR_REDIS_PASSWORD` 在容器内未注入导致持续 `unhealthy`，补充 `environment.REDISCLI_AUTH` 并简化为 `redis-cli ping`；
+2. `application.yml`：`order-create-own` 中 `/api/v1/orders/{orderNo}/cancellations` 未加引号触发 SnakeYAML 启动解析错误；
+3. `CartCache` / `ProductDetailCache` / `ProductCacheInvalidationWorker` / `SeckillRedisStock` / `AuthService` / `PermissionCacheInvalidator`：多构造器 Spring Bean 缺少 `@Autowired` 导致启动报 `No default constructor found`；
+4. `MessagingConfiguration`：用户配置类上的 `@ConditionalOnBean({DataSource, PlatformTransactionManager})` 在 `DataSourceAutoConfiguration` 前求值，导致 `JdbcMessageOutbox`/`JdbcMessageInbox` 未注册；
+5. `RefreshTokenStore` / `AuthService` / `AuthController` / `PaymentService` / `PaymentController` / `MockPaymentEventController`：移除存在启动顺序竞态的 `@ConditionalOnBean`，改由配置属性/表达式直控；
+6. `miniapp/src/utils/trace.ts` & `miniapp/src/api/cart.ts`：对齐后端 `CartRequestId` 严格校验，将加购 `requestId` 改为标准 36 位 **UUID v7**（48 位毫秒时间戳 + version 7 + variant 2）。
+
+### 端到端 HTTP 联调结果（`127.0.0.1:18080`）
+- **Flyway 空库迁移**：`V1`–`V9` 全部一次性应用成功（`Execution time: 1.500 s`，`flyway_schema_history` 全部 `success=1`）；
+- **全流程链路**：
+  - 注册买家/管理员并授权 `ADMIN` → 管理员/买家 RS256 双 Token 登录（`200`）
+  - 建分类 → 建商品 → 建 SKU → 上架 → FEFO 批次入库（`WH-SH-01`，`201`）→ 建收货地址（`310115`，`201`）
+  - 加购（`POST /api/v1/cart/items/{skuId}/adjustments`，UUID v7，`200`，`qty=2`）→ 报价（`goods=7000, freight=1000, payable=8000`，`200`）
+  - 下单同步预占（`201`，`orderStatus=UNPAID, inventoryStatus=RESERVED`）
+  - Mock 支付会话与事件（`201`）→ 定时 HMAC-SHA256 回调自动将 `payment_session` 推进为 `SUCCEEDED`，并在 `rocketmq_outbox` 同事务写入 `shop-payment-results-v1 / PaymentSucceeded / PENDING`
+  - *注：因本地 `compose.yaml` 不含 RocketMQ Broker（`FLOUR_ROCKETMQ_ENABLED=false`），联调脚本在此处显式以 SQL 模拟 MQ 中继将订单/预占推进至 `PAID`/`CONFIRMED`*
+  - 发货（`POST /api/v1/admin/orders/{orderNo}/shipment`，`201`，`status=SHIPPED`，携带 FEFO 批次分配）→ 确认收货（`POST /api/v1/orders/{orderNo}/receipt`，`200`，`received=true`）。
+
 ## 最新验证证据
 
 - **后端单元测试与编译**：
   - 命令：`mvn.cmd -B -o -f pom.xml test`（Maven 3.9.11，离线模式）
   - 退出码：`0`
-  - 结果：`Tests run: 74, Failures: 0, Errors: 0, Skipped: 0`（总耗时 `30.124 s`，192 个主源码文件、21 个测试文件、9 个 Flyway 迁移）
+  - 结果：`Tests run: 74, Failures: 0, Errors: 0, Skipped: 0`（192 个主源码文件、21 个测试文件、9 个 Flyway 迁移）
 - **小程序类型检查与构建**（`miniapp/`）：
-  - 命令：`npm run type-check`（`vue-tsc --noEmit`）+ `npm run build:mp-weixin`（`uni build -p mp-weixin`）
-  - 退出码：`0`（`type-check=0 build=0`）
-  - 结果：`DONE Build complete.`（输出至 `miniapp/dist/build/mp-weixin`）
-- **包边界静态检查**：`inventory -> product`、`cart -> product`、`order -> {user, product, inventory, cart}`，**零循环依赖**（`order ↔ pay` 双向 0 引用）。
+  - 命令：`npm run type-check` + `npm run build:mp-weixin`
+  - 退出码：`0`（`type-check=0 build=0`，产出 `miniapp/dist/build/mp-weixin`）
+- **真实容器基础设施**：`flour-shop-mysql`（`mysql:8.4`，`127.0.0.1:13306`）`healthy`、`flour-shop-redis`（`redis:8.2-alpine`，`127.0.0.1:16379`）`healthy`。
 
 ## 未验证范围与活跃风险
 
-- **真实中间件集成测试尚未执行**：
-  - 真实 MySQL 8.4（Flyway `V1`–`V9` 空库顺序迁移、外键与 CHECK 约束、MyBatis XML SQL、Outbox/Inbox 抢占租约、FEFO 行锁并发）；
-  - 真实 Redis 8.2（秒杀与认证 Lua 脚本原子性、按等级隔离的商品详情缓存与同槽批量删除、Redisson 锁）；
-  - 真实 RocketMQ 5.x Broker 端到端投递、重试与 DLQ；
-  - 完整 Spring Boot 应用上下文启动测试与微信开发者工具真机联调。
-- **真实微信商户凭证**：微信 `code2session` 生产调用、微信支付 V3 远程 `prepay_id` 下单与回调需真实小程序 `AppID`/`AppSecret`、商户号、APIv3 密钥与已备案 HTTPS 域名。
+- **RocketMQ 5.x 真实 Broker 端到端链路未启动验证**：本次 `compose.yaml` 仅含 MySQL + Redis（`FLOUR_ROCKETMQ_ENABLED=false`），`PAYMENT_SUCCEEDED` 已实测可靠落入 `rocketmq_outbox`，但自动中继投递至 `order` / `inventory` 消费端仍需启动 RocketMQ Broker 后复验。
+- **真实微信商户与真机联调未执行**：微信 `code2session` 生产调用、微信支付 V3 远程 `prepay_id` 下单、多平台证书轮换及微信开发者工具真机预览（需真实 `AppID`/`AppSecret`、商户号与已备案 HTTPS 域名）。

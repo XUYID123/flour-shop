@@ -1,5 +1,5 @@
 import { request } from '@/utils/request'
-import { createIdempotencyKey } from '@/utils/trace'
+import { createUuidV7 } from '@/utils/trace'
 import type { CartAdjustment, CartItem } from '@/types/domain'
 
 export function listCartItems(): Promise<CartItem[]> {
@@ -13,7 +13,7 @@ export function putCartQuantity(skuId: string, quantity: number, key?: string): 
   return request<CartItem>({
     url: `/api/v1/cart/items/${encodeURIComponent(skuId)}`,
     method: 'PUT',
-    headers: { 'Idempotency-Key': key || createIdempotencyKey('cart') },
+    headers: { 'Idempotency-Key': key || createUuidV7() },
     data: { quantity }
   })
 }
@@ -24,7 +24,7 @@ export function adjustCartQuantity(skuId: string, delta: number, requestId?: str
     method: 'POST',
     data: {
       delta,
-      requestId: requestId || createIdempotencyKey('cadj')
+      requestId: requestId || createUuidV7()
     }
   })
 }
@@ -33,6 +33,6 @@ export function removeCartItem(skuId: string, key?: string): Promise<void> {
   return request<void>({
     url: `/api/v1/cart/items/${encodeURIComponent(skuId)}`,
     method: 'DELETE',
-    headers: { 'Idempotency-Key': key || createIdempotencyKey('cdel') }
+    headers: { 'Idempotency-Key': key || createUuidV7() }
   })
 }

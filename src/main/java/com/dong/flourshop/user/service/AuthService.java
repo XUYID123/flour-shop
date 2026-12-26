@@ -25,7 +25,6 @@ import java.util.function.Supplier;
  */
 @Service
 @ConditionalOnProperty(prefix = "flour.security", name = "enabled", havingValue = "true")
-@ConditionalOnBean({JwtTokenService.class, RefreshTokenStore.class})
 public class AuthService {
     private final UserMapper users;
     private final PasswordEncoder passwords;
@@ -35,6 +34,7 @@ public class AuthService {
     private final UserAuthProperties authProperties;
     private final String dummyHash;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public AuthService(UserMapper users, PasswordEncoder passwords, JwtTokenService jwt,
                        RefreshTokenStore refresh, SecurityProperties securityProperties,
                        UserAuthProperties authProperties) {

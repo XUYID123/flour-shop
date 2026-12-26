@@ -66,6 +66,7 @@ public class CartCache {
 
     private final StringRedisTemplate redis;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public CartCache(ObjectProvider<StringRedisTemplate> redisProvider) {
         this(redisProvider.getIfAvailable());
     }

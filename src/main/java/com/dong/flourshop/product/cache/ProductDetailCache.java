@@ -26,6 +26,7 @@ public class ProductDetailCache {
     private final StringRedisTemplate redis;
     private final ObjectMapper json;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public ProductDetailCache(ObjectProvider<StringRedisTemplate> redisProvider, ObjectMapper json) {
         this(redisProvider.getIfAvailable(), json);
     }

@@ -121,7 +121,7 @@ flour:
         - id: order-create-own
           endpoint:
             methods: [POST]
-            paths: [/api/v1/checkout/quotes, /api/v1/orders, /api/v1/orders/{orderNo}/cancellations, /api/v1/seckill/orders, /api/v1/payment-sessions]
+            paths: [/api/v1/checkout/quotes, /api/v1/orders, "/api/v1/orders/{orderNo}/cancellations", /api/v1/seckill/orders, /api/v1/payment-sessions]
           permissions: [order:create]
           match: ALL
         - id: order-read-own
