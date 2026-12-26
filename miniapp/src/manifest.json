@@ -1,0 +1,24 @@
+{
+  "name": "flour-shop",
+  "appid": "",
+  "description": "面粉商城微信小程序（uni-app + Vue 3）",
+  "versionName": "0.1.0",
+  "versionCode": "100",
+  "transformPx": false,
+  "mp-weixin": {
+    "appid": "",
+    "setting": {
+      "urlCheck": false,
+      "es6": true,
+      "minified": true
+    },
+    "usingComponents": true
+  },
+  "h5": {
+    "title": "面粉商城 · flour-shop",
+    "router": {
+      "mode": "hash"
+    }
+  },
+  "vueVersion": "3"
+}

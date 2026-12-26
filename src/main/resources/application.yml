@@ -1,0 +1,227 @@
+server:
+  port: ${FLOUR_SERVER_PORT:8080}
+
+spring:
+  application:
+    name: flour-shop
+  http:
+    converters:
+      preferred-json-mapper: jackson2
+  jackson2:
+    deserialization:
+      fail-on-unknown-properties: true
+      fail-on-trailing-tokens: true
+  datasource:
+    url: jdbc:mysql://${FLOUR_MYSQL_HOST:127.0.0.1}:${FLOUR_MYSQL_PORT:13306}/${FLOUR_MYSQL_DATABASE:flour_shop}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false
+    username: ${FLOUR_MYSQL_USER:root}
+    password: ${FLOUR_MYSQL_PASSWORD:}
+    hikari:
+      maximum-pool-size: ${FLOUR_DB_POOL_MAX:20}
+      connection-timeout: 3000
+  flyway:
+    enabled: ${FLOUR_FLYWAY_ENABLED:true}
+    locations: classpath:db/migration
+    baseline-on-migrate: false
+  data:
+    redis:
+      host: ${FLOUR_REDIS_HOST:127.0.0.1}
+      port: ${FLOUR_REDIS_PORT:16379}
+      password: ${FLOUR_REDIS_PASSWORD:}
+      timeout: 1s
+
+mybatis-plus:
+  mapper-locations: classpath*:mapper/**/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+    default-statement-timeout: 3
+
+flour:
+  user:
+    address:
+      regions:
+        "[310115]": 上海市浦东新区
+    auth:
+      refresh-ttl: 7d
+      key-prefix: flour:auth
+    wechat:
+      enabled: ${FLOUR_WECHAT_ENABLED:false}
+      mock-enabled: ${FLOUR_WECHAT_MOCK_ENABLED:false}
+      app-id: ${FLOUR_WECHAT_APP_ID:}
+      app-secret: ${FLOUR_WECHAT_APP_SECRET:}
+      api-base-url: ${FLOUR_WECHAT_API_BASE_URL:https://api.weixin.qq.com}
+      timeout-ms: ${FLOUR_WECHAT_TIMEOUT_MS:5000}
+  product:
+    hide-price-when-anonymous: ${FLOUR_HIDE_PRICE_WHEN_ANON:false}
+  trace:
+    async:
+      enabled: true
+      core-pool-size: 4
+      max-pool-size: 16
+      queue-capacity: 256
+      await-termination-seconds: 20
+  cache:
+    enabled: ${FLOUR_CACHE_ENABLED:false}
+    namespace: flour:cache:v1
+    ttl: 5m
+    jitter: 60s
+    null-ttl: 15s
+    lock-wait: 1s
+    lock-lease: 10s
+    redis:
+      host: ${FLOUR_REDIS_HOST:127.0.0.1}
+      port: ${FLOUR_REDIS_PORT:16379}
+      password: ${FLOUR_REDIS_PASSWORD:}
+      timeout: 1s
+      lazy-initialization: true
+  security:
+    enabled: ${FLOUR_SECURITY_ENABLED:false}
+    jwt:
+      public-key-location: ${FLOUR_JWT_PUBLIC_KEY_LOCATION:}
+      private-key-location: ${FLOUR_JWT_PRIVATE_KEY_LOCATION:}
+      issuer: ${FLOUR_JWT_ISSUER:flour-shop-user}
+      audience: ${FLOUR_JWT_AUDIENCE:flour-shop-api}
+      access-ttl: 15m
+      clock-skew: 30s
+      max-token-length: 8192
+    rbac:
+      key-prefix: flour:rbac:v1
+      cache-ttl: 30s
+      rules:
+        - id: user-addresses-own
+          endpoint:
+            methods: [GET, POST, PUT, DELETE]
+            paths: [/api/v1/addresses, "/api/v1/addresses/{addressId}"]
+          permissions: [address:write:own]
+          match: ALL
+        - id: product-admin-write
+          endpoint:
+            methods: [POST, PUT]
+            paths:
+              - /api/v1/admin/categories
+              - /api/v1/admin/products
+              - "/api/v1/admin/products/{productId}/sale-status"
+              - /api/v1/admin/skus
+          permissions: [product:write]
+          match: ALL
+        - id: inventory-admin-write
+          endpoint:
+            methods: [POST]
+            paths: [/api/v1/admin/inventory/batches]
+          permissions: [inventory:write]
+          match: ALL
+        - id: cart-write-own
+          endpoint:
+            methods: [GET, POST, PUT, DELETE]
+            paths:
+              - /api/v1/cart/items
+              - "/api/v1/cart/items/{skuId}"
+              - "/api/v1/cart/items/{skuId}/adjustments"
+          permissions: [cart:write:own]
+          match: ALL
+        - id: order-create-own
+          endpoint:
+            methods: [POST]
+            paths: [/api/v1/checkout/quotes, /api/v1/orders, /api/v1/orders/{orderNo}/cancellations, /api/v1/seckill/orders, /api/v1/payment-sessions]
+          permissions: [order:create]
+          match: ALL
+        - id: order-read-own
+          endpoint:
+            methods: [GET]
+            paths:
+              - /api/v1/orders
+              - "/api/v1/orders/{orderNo}"
+              - "/api/v1/orders/{orderNo}/cancellations/{cancellationNo}"
+              - "/api/v1/seckill/campaigns/{campaignId}"
+              - "/api/v1/seckill/requests/{requestId}"
+              - "/api/v1/payment-sessions/{paymentNo}"
+          permissions: [order:read:own]
+          match: ALL
+        - id: order-receipt-own
+          endpoint:
+            methods: [POST]
+            paths: ["/api/v1/orders/{orderNo}/receipt"]
+          permissions: [order:read:own]
+          match: ALL
+        - id: payment-confirm-offline
+          endpoint:
+            methods: [POST]
+            paths: ["/api/v1/admin/orders/{orderNo}/offline-payment-confirm"]
+          permissions: [payment:confirm]
+          match: ALL
+        - id: order-admin-read
+          endpoint:
+            methods: [GET]
+            paths: [/api/v1/admin/orders, "/api/v1/admin/orders/{orderNo}"]
+          permissions: [order:read:any]
+          match: ALL
+        - id: order-admin-ship
+          endpoint:
+            methods: [POST]
+            paths: ["/api/v1/admin/orders/{orderNo}/shipment", /api/v1/admin/seckill/campaigns]
+          permissions: [order:ship]
+          match: ALL
+        - id: payment-mock-admin
+          endpoint:
+            methods: [GET, POST]
+            paths: ["/api/v1/test/payment-sessions/{paymentNo}/events", "/api/v1/test/payment-sessions/{paymentNo}/events/{eventId}"]
+          permissions: [payment:mock:admin]
+          match: ALL
+    whitelist:
+      - methods: [POST]
+        paths: [/api/v1/users, /api/v1/auth/sessions, /api/auth/login, /api/auth/wechat/login, /api/auth/refresh, /api/auth/logout, /callbacks/payments/MOCK, /callbacks/payments/WECHAT_JSAPI]
+      - methods: [GET]
+        paths: [/api/v1/products, /api/v1/products/**, /api/v1/categories, /api/v1/categories/**, "/api/v1/skus/{skuId}", /api/v1/guest-cart/items]
+      - methods: [PUT, DELETE]
+        paths: ["/api/v1/guest-cart/items/{skuId}"]
+    anti-abuse:
+      enabled: ${FLOUR_ANTI_ABUSE_ENABLED:false}
+      requests-per-window: 120
+      window: 60s
+      violations-before-ban: 3
+      ban-duration: 5m
+      key-prefix: flour:abuse:v1
+      trusted-proxies: []
+      policies:
+        register:
+          order: 10
+          methods: [POST]
+          paths: [/api/v1/users]
+          limit: 5
+        login:
+          order: 20
+          methods: [POST]
+          paths: [/api/v1/auth/sessions, /api/auth/login, /api/auth/wechat/login]
+          limit: 10
+        refresh:
+          order: 30
+          methods: [POST]
+          paths: [/api/auth/refresh, /api/auth/logout]
+          limit: 30
+  rocketmq:
+    enabled: ${FLOUR_ROCKETMQ_ENABLED:false}
+    endpoints: ${FLOUR_ROCKETMQ_ENDPOINTS:127.0.0.1:8081}
+    tls: ${FLOUR_ROCKETMQ_TLS:false}
+    access-key: ${FLOUR_ROCKETMQ_ACCESS_KEY:}
+    secret-key: ${FLOUR_ROCKETMQ_SECRET_KEY:}
+    outbox-workers: 2
+    outbox-poll-ms: 250
+  trade:
+    sync-reserve-enabled: ${FLOUR_SYNC_RESERVE_ENABLED:false}
+    sync-close-enabled: ${FLOUR_SYNC_CLOSE_ENABLED:false}
+    seckill-enabled: ${FLOUR_SECKILL_ENABLED:false}
+    pay-channel-mode: ${FLOUR_PAY_CHANNEL_MODE:SYNC}
+    pay-confirm-delay-ms: ${FLOUR_PAY_CONFIRM_DELAY_MS:2000}
+    checkout-region-codes: ${FLOUR_CHECKOUT_REGION_CODES:310115}
+  pay:
+    mock:
+      secret: ${FLOUR_PAY_MOCK_SECRET:}
+      merchant: ${FLOUR_PAY_MOCK_MERCHANT:flour-mock-merchant}
+    wechat:
+      enabled: ${FLOUR_WECHAT_PAY_ENABLED:false}
+      app-id: ${FLOUR_WECHAT_APP_ID:}
+      mch-id: ${FLOUR_WECHAT_PAY_MCH_ID:}
+      mch-serial-no: ${FLOUR_WECHAT_PAY_MCH_SERIAL_NO:}
+      api-v3-key: ${FLOUR_WECHAT_PAY_API_V3_KEY:}
+      merchant-private-key-location: ${FLOUR_WECHAT_PAY_PRIVATE_KEY_LOCATION:}
+      platform-public-key-location: ${FLOUR_WECHAT_PAY_PLATFORM_PUBLIC_KEY_LOCATION:}
+      notify-url: ${FLOUR_WECHAT_PAY_NOTIFY_URL:}

@@ -1,0 +1,24 @@
+# Maven & IDE
+target/
+.idea/
+*.iml
+logs/
+
+# Local secrets & environment files
+.env
+.env.*
+!.env.example
+!miniapp/.env.example
+/infra/local-secrets/*
+!/infra/local-secrets/.gitignore
+
+# Miniapp (uni-app / Node)
+miniapp/node_modules/
+miniapp/dist/
+miniapp/unpackage/
+
+# OS & temporary files
+.DS_Store
+Thumbs.db
+__pycache__/
+*.zip

@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dong.flourshop.product.mapper.SkuMapper">
+    <select id="selectShelfLifeDays" resultType="java.lang.Integer">
+        SELECT p.shelf_life_days
+        FROM product_sku s JOIN product_spu p ON p.id = s.product_id
+        WHERE s.id = #{skuId}
+    </select>
+
+    <sql id="visibleSkuTables">
+        FROM product_sku s
+        JOIN product_spu p ON p.id = s.product_id
+        JOIN category c ON c.id = p.category_id
+        WHERE s.enabled = 1 AND p.status = 'ON_SALE' AND c.enabled = 1
+    </sql>
+
+    <select id="selectVisibleById" resultType="com.dong.flourshop.product.entity.SkuEntity">
+        SELECT s.id, s.product_id, s.sku_code, s.spec_name, s.weight_gram, s.price_fen, s.enabled, s.version
+        <include refid="visibleSkuTables"/>
+        AND s.id = #{skuId}
+    </select>
+
+    <resultMap id="cartMetadata" type="com.dong.flourshop.product.vo.CartSkuVO">
+        <constructor>
+            <idArg column="id" javaType="string"/>
+            <arg column="product_name" javaType="string"/>
+            <arg column="spec_name" javaType="string"/>
+            <arg column="price_fen" javaType="_long"/>
+            <arg column="weight_gram" javaType="_int"/>
+        </constructor>
+    </resultMap>
+
+    <select id="selectCartMetadata" resultMap="cartMetadata">
+        SELECT s.id, p.name AS product_name, s.spec_name, s.price_fen, s.weight_gram
+        <include refid="visibleSkuTables"/>
+        AND s.id IN
+        <foreach collection="skuIds" item="skuId" open="(" separator="," close=")">#{skuId}</foreach>
+    </select>
+
+    <resultMap id="quoteLine" type="com.dong.flourshop.common.checkout.ProductQuote$Line">
+        <constructor>
+            <idArg column="id" javaType="string"/>
+            <arg column="product_id" javaType="string"/>
+            <arg column="product_name" javaType="string"/>
+            <arg column="spec_name" javaType="string"/>
+            <arg column="weight_gram" javaType="long"/>
+            <arg column="price_fen" javaType="long"/>
+            <arg column="product_version" javaType="long"/>
+            <arg column="sku_version" javaType="long"/>
+        </constructor>
+    </resultMap>
+
+    <select id="selectQuoteLines" resultMap="quoteLine">
+        SELECT s.id, s.product_id, p.name AS product_name, s.spec_name, s.weight_gram, s.price_fen,
+               p.version AS product_version, s.version AS sku_version
+        <include refid="visibleSkuTables"/>
+        AND s.id IN
+        <foreach collection="skuIds" item="skuId" open="(" separator="," close=")">#{skuId}</foreach>
+        ORDER BY s.id
+    </select>
+
+    <select id="selectEnabledByProduct" resultType="com.dong.flourshop.product.entity.SkuEntity">
+        SELECT id, product_id, sku_code, spec_name, weight_gram, price_fen, enabled, version
+        FROM product_sku WHERE product_id = #{productId} AND enabled = 1 ORDER BY id
+    </select>
+
+    <select id="selectByProductForShare" resultType="com.dong.flourshop.product.entity.SkuEntity">
+        SELECT id, product_id, sku_code, spec_name, weight_gram, price_fen, enabled, version
+        FROM product_sku WHERE product_id = #{productId} ORDER BY id FOR SHARE
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO product_sku(product_id, sku_code, spec_name, weight_gram, price_fen, enabled, version)
+        VALUES (#{productId}, #{skuCode}, #{specName}, #{weightGram}, #{priceFen}, #{enabled}, 1)
+    </insert>
+</mapper>

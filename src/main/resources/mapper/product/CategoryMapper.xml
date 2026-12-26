@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dong.flourshop.product.mapper.CategoryMapper">
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO category(name, sort, enabled) VALUES (#{name}, #{sort}, #{enabled})
+    </insert>
+
+    <select id="selectEnabled" resultType="com.dong.flourshop.product.entity.CategoryEntity">
+        SELECT id, name, sort
+        FROM category
+        WHERE enabled = 1
+        ORDER BY sort ASC, id ASC
+    </select>
+
+    <select id="selectForShare" resultType="com.dong.flourshop.product.entity.CategoryEntity">
+        SELECT id, name, sort, enabled FROM category WHERE id = #{id} FOR SHARE
+    </select>
+</mapper>
