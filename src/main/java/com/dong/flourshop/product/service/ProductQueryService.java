@@ -135,7 +135,9 @@ public class ProductQueryService {
     @BizLog(action = "PRODUCT_LIST")
     public ProductPageVO list(String categoryId, String keyword, String sort, String page, String size,
                               boolean authenticated, String tierCode) {
-        ProductListQuery query = ProductListQuery.parse(categoryId, keyword, sort, page, size);
+        // P2 Fix #1: Force DEFAULT sort for anonymous users when price hiding is enabled to prevent order-based price inference.
+        String effectiveSort = (!authenticated && hidePriceWhenAnonymous) ? "DEFAULT" : sort;
+        ProductListQuery query = ProductListQuery.parse(categoryId, keyword, effectiveSort, page, size);
         try {
             ProductPageVO raw = readTransaction.execute(transaction -> readPage(query));
             if (raw != null && !authenticated && hidePriceWhenAnonymous) {

@@ -17,6 +17,11 @@ miniapp/node_modules/
 miniapp/dist/
 miniapp/unpackage/
 
+# Admin Web (Vue 3 / Vite)
+admin-web/node_modules/
+admin-web/dist/
+admin-web/.env.local
+
 # OS & temporary files
 .DS_Store
 Thumbs.db

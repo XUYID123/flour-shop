@@ -1,8 +1,8 @@
 # 项目状态（PROJECT_STATUS）
 
-- **当前阶段**：Roadmap 全部阶段（Stage 1–4.3）完成并推送 GitHub，**已完成真实 MySQL 8.4 + Redis 8.2 容器集成验证**（Flyway `V1`–`V9` 空库迁移、Spring Boot 完整启动、端到端 HTTP 闭环验证及 7 处真实装配/配置缺陷修复）
+- **当前阶段**：**买家端小程序 Roadmap（Stage 1–4.3）+ 商家 PC Web 管理端 Roadmap（Stage A0–A5）全部阶段已落地并完成真实 MySQL 8.4 + Redis 8.2 端到端验证**（Flyway `V1`–`V11`，后端单测 `77/77 PASS`，`miniapp` 与 `admin-web` 双端 `type-check` / 生产构建退出码 `0`）
 - **最后更新**：2026-12-27
-- **证据来源**：`pom.xml`、`application.yml`、`V1`–`V9` 迁移、`src/main/java/com/dong/flourshop/` 全部 8 个领域包（192 个主源码文件、21 个测试文件）、`miniapp/`（8 个业务页面 + API 层 + Pinia Store）及真实 Maven / npm 构建测试输出
+- **证据来源**：`pom.xml`、`application.yml`、`V1`–`V11` 迁移、后端 8 个领域包（200 个主源码文件、22 个测试文件）、`miniapp/`、`admin-web/` 及真实构建/测试/联调输出
 
 ## 模块与 Roadmap 阶段状态总览
 
@@ -36,6 +36,13 @@
   3. `PaymentService.create` 中 `WECHAT_JSAPI` 分支已完成本地会话与 `paySign` 签名器，真实微信下单仍需接入事务外远程 `POST /v3/pay/transactions/jsapi` 获取 `prepay_id`。
 - **P3（既有非致命警告）**：`CartCache.java:180` varargs 警告与 `SafeCacheTemplateTests.java` unchecked 提示。
 
+| **Stage A0**：商家后台后端 Admin 接口与 RBAC | 已完成 | `PASS` | `V10__seed_admin_web_permissions.sql`（5 个最小权限授予 `ADMIN`）+ `GET /api/v1/auth/me` + `user`/`product`/`inventory`/`order` Dashboard 聚合接口（零跨包直查表、零循环依赖）+ 修复遗留 P2 #1（匿名隐价强制 `DEFAULT` 排序）；`AdminWebApiTests`（3/3）通过 |
+| **Stage A1**：`admin-web/` 最小骨架（Vue 3 + Element Plus） | 已完成 | `PASS` | `package.json`、`vite.config.ts`、`tsconfig.json`、`utils/{request,format,csv,storage}.ts`、`stores/auth.ts`（`/auth/me` 权限门禁）、`layout/AdminLayout.vue`、`views/LoginView.vue` |
+| **Stage A2**：Harness 增量升级（`UPGRADE` 模式） | 已完成 | `PASS` | 新增 [.agents/skills/admin-web-dev/SKILL.md](.agents/skills/admin-web-dev/SKILL.md)，增量更新 [AGENTS.md](AGENTS.md)（`8,433` B < 24 KB，12/12 相对链接有效，6/6 Skill YAML frontmatter 全合法） |
+| **Stage A3**：经营概览、订单、线下收款、发货打单、CSV | 已完成 | `PASS` | `DashboardView.vue`、`OrdersView.vue`（游标分页、详情抽屉、确认对公/月结收款、登记发货、A4 `@media print` 送货单打印、UTF-8 BOM 防公式注入 CSV 导出） |
+| **Stage A4**：商品目录、批发等级价与 FEFO 临期预警 | 已完成 | `PASS` | `ProductsView.vue`（分类/全量 SPU/版本 CAS 上下架/SKU 新增/等级价配置并自动失效全等级 Redis 缓存）、`InventoryView.vue`（SKU 汇总 + 30天临期/过期批次预警 + 幂等批次入库） |
+| **Stage A5**：客户等级、秒杀活动与真实端到端联调 | 已完成 | `PASS` | `UsersView.vue`、`SeckillView.vue`；真实联调额外暴露并修复 `V11__widen_offline_confirm_status_columns.sql`（`payment_session.status` 与 `order_main.order_status` 扩至 `VARCHAR(32)` 容纳 `AWAITING_OFFLINE_CONFIRM`）；`ALL_STAGE_A5_E2E_CHECKS_PASSED` |
+
 ## 真实 MySQL 8.4 + Redis 8.2 集成验证（已完成并修复 7 处真实缺陷）
 
 ### 修复的真实缺陷
@@ -62,7 +69,11 @@
 - **后端单元测试与编译**：
   - 命令：`mvn.cmd -B -o -f pom.xml test`（Maven 3.9.11，离线模式）
   - 退出码：`0`
-  - 结果：`Tests run: 74, Failures: 0, Errors: 0, Skipped: 0`（192 个主源码文件、21 个测试文件、9 个 Flyway 迁移）
+  - 结果：`Tests run: 77, Failures: 0, Errors: 0, Skipped: 0`（200 个主源码文件、22 个测试文件、11 个 Flyway 迁移 `V1`–`V11`）
+- **商家 PC 管理端类型检查与构建**（`admin-web/`）：
+  - 命令：`npm run type-check` + `npm run build`
+  - 退出码：`0`（`type-check=0 build=0`，产出 `admin-web/dist/`）
+- **商家端真实 E2E 联调**：`ALL_STAGE_A5_E2E_CHECKS_PASSED`（含 `V10`/`V11` 迁移、普通买家 5 项 Admin 接口全部 `403`、全量商品/等级价/FEFO 临期预警/客户升至 `WHOLESALE` 后报价 `19000 = 2 × ¥95.00`/对公转账 `AWAITING_OFFLINE_CONFIRM` 管理员确认 `SUCCEEDED`）。
 - **小程序类型检查与构建**（`miniapp/`）：
   - 命令：`npm run type-check` + `npm run build:mp-weixin`
   - 退出码：`0`（`type-check=0 build=0`，产出 `miniapp/dist/build/mp-weixin`）

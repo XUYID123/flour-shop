@@ -1,25 +1,16 @@
 # 会话交接（SESSION_HANDOFF）
 
 - **更新时间**：2026-12-27
-- **当前活跃任务**：按照 `docs/roadmap.md` 推进全部演进阶段（原 `springcloud-demo` 只读参考、零修改）。
-- **当前状态**：`ALL_ROADMAP_STAGES_COMPLETE`（后端 Batch 1–6 + Roadmap Stage 1 / 2 / 3.1 / 3.2 / 4.1 / 4.2 / 4.3 全部完成并通过离线验证）
+- **当前活跃任务**：按 `docs/roadmap-admin-web.md` 完成商家 PC Web 管理端（`admin-web/`）全部阶段（A0–A5）。
+- **当前状态**：`ALL_ADMIN_WEB_ROADMAP_STAGES_COMPLETE`（Flyway `V1`–`V11`，后端 `77/77` 单测通过，`admin-web` 与 `miniapp` 双端类型检查与构建通过，真实 MySQL/Redis E2E 联调通过）
 
-## 已完成里程碑
-1. **后端 Batch 1–6**：8 个领域包、零循环依赖、`V1`–`V6` 迁移、修复原 5 项 P0/P1 缺陷。
-2. **Stage 1（`miniapp/` 最小骨架）**：初始化 uni-app + Vue 3 + TypeScript + Pinia + Sass `1.78.0` 工程及 `src/utils/request.ts` 统一封装。
-3. **Stage 2（Agent Harness `UPGRADE`）**：新增 `.agents/skills/uniapp-miniapp-dev/SKILL.md`，增量更新 `AGENTS.md`（`8,061` B，11 条相对链接全有效，5 个 Skill frontmatter 合法）。
-4. **Stage 3.1 & 3.2（小程序 MVP 业务页面）**：完成 8 个业务页面（登录/注册/微信登录入口、商品首页/分类/搜索/排序/分页、商品详情/SKU 加购、购物车、收货地址 CRUD、结算报价与幂等下单、订单列表、订单详情/多渠道支付/取消/确认收货），`type-check` 与 `build:mp-weixin` 均退出码 `0`。
-5. **Stage 4.1（后端微信登录）**：`V7__add_wechat_identity.sql` + `user.wechat.*`（事务外 `code2session` + dev/test Mock + 短事务建号绑定 `USER` 角色 + 复用双 Token/RBAC），`WechatAuthServiceTests` 2/2 通过。
-6. **Stage 4.2（后端微信支付 V3 + 对公/月结）**：`V8__extend_pay_and_offline_settlement.sql` + `WechatPayV3Codec`（RSA-SHA256 验签 + 5 分钟时间窗 + AEAD_AES_256_GCM 解密 + JSAPI `paySign`）+ `CORPORATE_TRANSFER` / `MONTHLY_CREDIT` + `AWAITING_OFFLINE_CONFIRM` 状态机 + 管理员确认收款接口，`WechatPayV3Tests` 2/2 通过。
-7. **Stage 4.3（批发定价增强）**：`V9__add_customer_tier_and_sku_tier_prices.sql` + `CustomerTierProvider` / `UserTierService` + `SkuTierPriceRepository` + `JwtRbacFilter` 白名单可选解析身份 + `ProductCacheKeys` 等级分片隔离与同槽全键失效 + `CheckoutQuoteService` 强校验等级价，`TieredPricingTests` 2/2 通过。
-8. **顺手修复原 P2**：拆分 `application.yml` 中 `order-read-own` 的 `GET` 只读规则与独立的 `order-receipt-own`（`POST /api/v1/orders/{orderNo}/receipt`）。
+## 本次完成（Stage A0–A5）
+1. **Stage A0**：新增 `V10__seed_admin_web_permissions.sql` 与 7 个后台必需接口（`/api/v1/auth/me`、`/api/v1/admin/users`、`/api/v1/admin/users/{id}/tier`、`/api/v1/admin/products`、`/api/v1/admin/products/{id}`、`/api/v1/admin/skus/{id}/tier-prices`、`/api/v1/admin/inventory/{skus,batches}`、`/api/v1/admin/dashboard/summary`），补齐 `application.yml` RBAC 规则，修复遗留 P2 #1（匿名隐价强制 `DEFAULT` 排序）；静态 import 检查零循环依赖；`AdminWebApiTests`（3/3）通过。
+2. **Stage A1–A5（`admin-web/`）**：搭建 Vue 3 + TypeScript + Vite 6 + Element Plus + Pinia + Vue Router 工程，实现全部 7 个视图（`LoginView`、`DashboardView`、`OrdersView` 含 A4 送货单打印与 UTF-8 BOM 防公式注入 CSV、`ProductsView` 含上下架 CAS 与等级价、`InventoryView` 含 FEFO 临期预警与幂等入库、`UsersView`、`SeckillView`）；`type-check` 与 `build` 双通过。
+3. **Stage A2（Harness `UPGRADE`）**：新增 `.agents/skills/admin-web-dev/SKILL.md`，增量更新 `AGENTS.md`（`8,433` B，12/12 链接有效，6/6 Skill frontmatter 合法）。
+4. **真实 E2E 捕获并修复**：`V11__widen_offline_confirm_status_columns.sql`（将 `payment_session.status` 与 `order_main.order_status` 从 `VARCHAR(16)` 扩为 `VARCHAR(32)` 容纳 `AWAITING_OFFLINE_CONFIRM`），`ALL_STAGE_A5_E2E_CHECKS_PASSED`。
 
-## 下一步建议（真实环境联调与商用上线）
-1. 启动本地 MySQL 8.4 / Redis 8.2 / RocketMQ 5.x，验证 Flyway `V1`–`V9` 空库顺序迁移与完整 Spring Boot 上下文启动。
-2. 在微信开发者工具中导入 `miniapp/dist/build/mp-weixin`，配置测试 `AppID` 与本地后端地址完成端到端 UI 联调。
-3. 接入真实微信支付 V3 远程 `POST /v3/pay/transactions/jsapi`（在 DB 事务外调用获取 `prepay_id`）及 `Wechatpay-Serial` 多平台证书轮换。
-4. 若生产开启 `FLOUR_HIDE_PRICE_WHEN_ANON=true`，建议同步将匿名列表 `PRICE_ASC/DESC` 排序回退为 `DEFAULT` 防止价格顺序推断。
-
-## 环境备注
-- 本地无全局 `mvn` 命令，执行 Maven 时请使用 `C:\Users\xuyidong\.m2\wrapper\dists\apache-maven-3.9.11-bin\6mqf5t809d9geo83kj4ttckcbc\apache-maven-3.9.11\bin\mvn.cmd`。
-- `miniapp/` 已安装 `sass@1.78.0` 以兼容 Vite `5.2.8`。
+## 下一步建议
+1. 如需提交到 GitHub，检查工作区变更后 commit & push（确保 `.gitignore` 已排除 `admin-web/node_modules/`、`admin-web/dist/`、`.env`）。
+2. 如需浏览 `admin-web/` 界面，在 `admin-web/` 执行 `npm run dev` 打开 `http://localhost:5175`（后端已在 `http://127.0.0.1:8080` 运行中）。
+3. 生产商用前：启动真实 RocketMQ 5.x Broker 闭环 `PAYMENT_SUCCEEDED` 自动中继，接入真实微信支付 V3 远程 `prepay_id` 与多证书轮换。

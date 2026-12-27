@@ -1,6 +1,6 @@
 # flour-shop 工程约束与 Agent 入口
 
-`flour-shop` 是从 `springcloud-demo` 重构而来的**单库 Spring Boot 模块化单体面粉商城后端**（Java 17 / Spring Boot `4.0.9` / MySQL `8.4` + Flyway + MyBatis-Plus `3.5.18` / Redis `8.2` + Redisson `3.52.0` + Resilience4j `2.1.0` / RocketMQ `5.2.2` / JJWT `0.12.7`），配套 `miniapp/` **uni-app + Vue 3 + TypeScript 微信小程序**。原微服务仓库 `springcloud-demo` 保持只读参考，**严禁修改原仓库**。
+`flour-shop` 是从 `springcloud-demo` 重构而来的**单库 Spring Boot 模块化单体面粉商城后端**（Java 17 / Spring Boot `4.0.9` / MySQL `8.4` + Flyway + MyBatis-Plus `3.5.18` / Redis `8.2` + Redisson `3.52.0` + Resilience4j `2.1.0` / RocketMQ `5.2.2` / JJWT `0.12.7`），配套 `miniapp/` **uni-app + Vue 3 + TypeScript 微信小程序** 与 `admin-web/` **Vue 3 + Element Plus 商家 PC 管理后台**。原微服务仓库 `springcloud-demo` 保持只读参考，**严禁修改原仓库**。
 
 核心导航：[项目总览](README.md) · [项目状态](PROJECT_STATUS.md) · [会话交接](SESSION_HANDOFF.md) · [架构与包边界](docs/architecture.md) · [安全边界](docs/security.md) · [ADR-0001](docs/adr/0001-modular-monolith.md)。
 
@@ -70,6 +70,7 @@
 - [rocketmq-reliability](.agents/skills/rocketmq-reliability/SKILL.md)：新增/修改 RocketMQ 5.x 生产消费、Topic/Tag 契约、Outbox/Inbox、重试或 DLQ 恢复时加载。
 - [java-code-review](.agents/skills/java-code-review/SKILL.md)：执行 R9 代码审查，或 R5 高风险模块交付前自审时加载。
 - [uniapp-miniapp-dev](.agents/skills/uniapp-miniapp-dev/SKILL.md)：新增/修改 `miniapp/` 页面、API 封装、Pinia 状态、类型或 uni-app 配置时加载。
+- [admin-web-dev](.agents/skills/admin-web-dev/SKILL.md)：新增/修改 `admin-web/` 页面、API 封装、Pinia 状态、打印或 CSV 导出时加载。
 
 ---
 
@@ -81,6 +82,9 @@
 - **小程序最小验证命令**（在 `miniapp/` 目录执行）：
   - 类型检查：`npm run type-check`
   - 微信小程序构建：`npm run build:mp-weixin`
+- **商家 PC 管理端验证命令**（在 `admin-web/` 目录执行）：
+  - 类型检查：`npm run type-check`
+  - 生产构建：`npm run build`
 - **标准状态枚举**：`PENDING` | `IN_PROGRESS` | `VERIFYING` | `PASS` | `FAILED` | `BLOCKED`
 - **交付验证证据必须包含**：检查项、状态、真实执行命令、退出码、结果摘要（通过/失败/跳过数）及**未验证范围**。
 - 模块状态变更或里程碑完成时，同步更新 [PROJECT_STATUS.md](PROJECT_STATUS.md)；多会话未完成工作更新 [SESSION_HANDOFF.md](SESSION_HANDOFF.md)。

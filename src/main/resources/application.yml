@@ -93,6 +93,30 @@ flour:
             paths: [/api/v1/addresses, "/api/v1/addresses/{addressId}"]
           permissions: [address:write:own]
           match: ALL
+        - id: auth-me
+          endpoint:
+            methods: [GET]
+            paths: [/api/v1/auth/me]
+          permissions: [order:read:own, order:read:any]
+          match: ANY
+        - id: user-admin-read
+          endpoint:
+            methods: [GET]
+            paths: [/api/v1/admin/users]
+          permissions: [user:read:any]
+          match: ALL
+        - id: user-admin-tier-write
+          endpoint:
+            methods: [PUT]
+            paths: ["/api/v1/admin/users/{userId}/tier"]
+          permissions: [user:tier:write]
+          match: ALL
+        - id: product-admin-read
+          endpoint:
+            methods: [GET]
+            paths: [/api/v1/admin/products, "/api/v1/admin/products/{productId}"]
+          permissions: [product:read:any]
+          match: ALL
         - id: product-admin-write
           endpoint:
             methods: [POST, PUT]
@@ -101,7 +125,20 @@ flour:
               - /api/v1/admin/products
               - "/api/v1/admin/products/{productId}/sale-status"
               - /api/v1/admin/skus
+              - "/api/v1/admin/skus/{skuId}/tier-prices"
           permissions: [product:write]
+          match: ALL
+        - id: inventory-admin-read
+          endpoint:
+            methods: [GET]
+            paths: [/api/v1/admin/inventory/skus, /api/v1/admin/inventory/batches]
+          permissions: [inventory:read]
+          match: ALL
+        - id: dashboard-admin-read
+          endpoint:
+            methods: [GET]
+            paths: [/api/v1/admin/dashboard/summary]
+          permissions: [dashboard:read]
           match: ALL
         - id: inventory-admin-write
           endpoint:
